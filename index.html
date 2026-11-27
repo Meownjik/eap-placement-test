@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="A timed English for Academic Purposes course placement test.">
+  <title>EAP Placement</title>
+  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="player.css">
+  <script src="core.js" defer></script>
+  <script src="player.js" defer></script>
+</head>
+<body>
+  <header class="site-header"><div class="shell">
+    <a class="wordmark" href="./">EAP Placement</a>
+    <span class="muted small">English for Academic Purposes</span>
+  </div></header>
+  <main class="shell" id="app">
+    <p role="status">Loading…</p>
+  </main>
+  <dialog id="confirmation" aria-labelledby="confirm-title">
+    <h2 id="confirm-title">Submit your test?</h2>
+    <p id="confirm-copy"></p>
+    <form method="dialog" class="row">
+      <button class="secondary" value="cancel" autofocus>Keep working</button>
+      <button value="submit">Submit test</button>
+    </form>
+  </dialog>
+  <noscript><p class="shell">Enable JavaScript to take the test.</p></noscript>
+</body>
+</html>

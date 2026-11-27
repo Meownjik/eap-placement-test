@@ -1,0 +1,667 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>EAP Test Editor</title>
+  <style>
+/* Shared styles embedded so the editor also works offline. */
+:root {
+  color-scheme: light;
+  --paper: #f5f4ec;
+  --surface: #fffef9;
+  --ink: #172b24;
+  --muted: #4e5c52;
+  --line: #d5d9cb;
+  --green: #255740;
+  --wash: #e6eee1;
+  --warm: #f3e7d6;
+  --error: #872e27;
+  font-family: ui-sans-serif, system-ui, sans-serif;
+  color: var(--ink);
+  background: var(--paper);
+}
+* { box-sizing: border-box; }
+body { margin: 0; }
+h1, h2, h3, .serif { font-family: Georgia, serif; font-weight: 500; line-height: 1.14; }
+h1 { margin: 0; font-size: clamp(2.3rem, 7vw, 4.4rem); letter-spacing: -.045em; }
+h2 { font-size: clamp(1.65rem, 4vw, 2.4rem); margin: 0 0 .8rem; letter-spacing: -.025em; }
+h3 { font-size: 1.28rem; margin: 0 0 .7rem; }
+p { line-height: 1.55; margin: .5rem 0 1rem; }
+a { color: var(--green); text-underline-offset: .2em; }
+button, input, select, textarea { font: inherit; }
+button, .button {
+  display: inline-flex; justify-content: center; align-items: center; gap: .4rem;
+  min-height: 44px; border: 1px solid var(--green); border-radius: .6rem; padding: .55rem .95rem;
+  background: var(--green); color: white; font-weight: 650; cursor: pointer; text-decoration: none;
+}
+button:hover, .button:hover { background: #18432f; }
+button.secondary, .button.secondary { background: var(--surface); border-color: var(--line); color: var(--green); }
+button.secondary:hover, .button.secondary:hover { background: var(--wash); }
+button:disabled { opacity: .45; cursor: default; }
+:focus-visible { outline: 3px solid #87600b; outline-offset: 3px; }
+input:not([type="radio"], [type="checkbox"], [type="file"]), select, textarea {
+  color: var(--ink); background: var(--surface); border: 1px solid #abb5a7;
+  border-radius: .4rem; padding: .6rem .65rem; width: 100%; min-height: 44px;
+}
+input[type="radio"], input[type="checkbox"] { accent-color: var(--green); width: 1.1rem; height: 1.1rem; flex: 0 0 auto; }
+textarea { resize: vertical; }
+label > span:first-child { display: block; margin-bottom: .35rem; font-weight: 600; }
+.shell { width: min(100% - 2rem, 1050px); margin: 0 auto; }
+.site-header { padding: 1.3rem 0; border-bottom: 1px solid var(--line); }
+.site-header .shell { display: flex; gap: .7rem 1rem; justify-content: space-between; align-items: center; flex-wrap: wrap; }
+.wordmark { color: var(--ink); font-weight: 700; text-decoration: none; }
+main { padding: 2rem 0 4rem; }
+.hero { padding: clamp(1.5rem, 5.5vw, 4rem); background: var(--wash); border-radius: 1.1rem; }
+.hero p { max-width: 62ch; margin: 1rem 0 0; }
+.kicker { text-transform: uppercase; font-weight: 720; font-size: .76rem; letter-spacing: .11em; color: var(--green); margin: 0 0 .7rem; }
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: .95rem; padding: clamp(1rem, 4vw, 1.8rem); }
+.stack { display: grid; gap: 1rem; }
+.wall { margin-top: 1.15rem; }
+.row { display: flex; align-items: center; gap: .55rem .8rem; flex-wrap: wrap; }
+.between { justify-content: space-between; }
+.grid { display: grid; gap: .85rem; grid-template-columns: repeat(auto-fit,minmax(min(100%, 235px),1fr)); }
+.muted { color: var(--muted); }
+.error { color: var(--error); }
+.small { font-size: .88rem; }
+.status:empty { display: none; }
+.status { margin: .2rem 0; }
+.info { padding: .75rem .9rem; border-radius: .5rem; background: var(--warm); }
+[hidden] { display: none !important; }
+main { max-width: 940px; }
+fieldset { border: 1px solid var(--line); border-radius: .6rem; padding: .8rem; margin: 0; }
+legend { font-weight: 650; padding: 0 .3rem; }
+.check { display: flex; align-items: center; gap: .5rem; min-height: 42px; }
+fieldset p { margin: .3rem 0 0; }
+#questions, #passages { gap: .55rem; }
+details { min-width: 0; border: 1px solid var(--line); border-radius: .55rem; }
+summary { min-height: 44px; padding: .65rem .8rem; cursor: pointer; font-weight: 600; overflow-wrap: anywhere; }
+details[open] > summary { border-bottom: 1px solid var(--line); background: var(--wash); }
+.fields { padding: .8rem; }
+.question-tools { padding-top: .5rem; border-top: 1px solid var(--line); }
+.choice-edit { display: grid; align-items: end; grid-template-columns: minmax(0, 1fr) auto auto; gap: .5rem; }
+.choice-edit .check { justify-content: center; padding: 0 .25rem; }
+.remove { color: var(--error) !important; }
+.empty { margin: 0; }
+#count { font-family: ui-sans-serif, system-ui, sans-serif; font-size: .88rem; }
+dialog { width: min(calc(100% - 2rem), 480px); border: 1px solid var(--line); border-radius: .9rem; padding: 1.5rem; background: var(--surface); color: var(--ink); }
+dialog::backdrop { background: #172b247d; }
+@media (max-width: 495px) {
+  .choice-edit { grid-template-columns: 1fr auto; }
+  .choice-edit > :first-child { grid-column: 1 / -1; }
+  .choice-edit .check { justify-content: flex-start; }
+}
+  </style>
+</head>
+<body>
+  <header class="site-header"><div class="shell">
+    <span class="wordmark">EAP Placement</span>
+    <span class="muted small">Teacher tools</span>
+  </div></header>
+  <main class="shell">
+    <section class="hero">
+      <h1>EAP test editor</h1>
+      <p>Import a source JSON to edit an existing test, or start with a blank form. Keep the source file for future edits and use the app package to publish the test.</p>
+      <div class="row wall">
+        <button type="button" id="import">Open source JSON</button>
+        <button type="button" class="secondary" id="new">New test</button>
+        <input type="file" id="file" accept=".json,application/json" aria-label="Source JSON file" hidden>
+      </div>
+      <p class="status" id="import-status" role="status"></p>
+    </section>
+
+    <form id="editor" class="stack wall">
+      <section class="panel stack" aria-labelledby="settings-title">
+        <h2 id="settings-title">Test settings</h2>
+        <div class="grid">
+          <label><span>Test title</span><input id="title" type="text"></label>
+          <label><span>Test ID</span><input id="test-id" type="text" autocomplete="off" spellcheck="false"></label>
+          <label><span>Time limit in minutes</span><input id="duration" type="number" min="1" max="180"></label>
+        </div>
+        <fieldset>
+          <legend>Minimum score for each level (out of 25)</legend>
+          <div class="grid">
+            <label><span>Shaky B2</span><input id="shaky" type="number" min="1" max="25"></label>
+            <label><span>Strong B2</span><input id="strong" type="number" min="1" max="25"></label>
+            <label><span>C1</span><input id="c1" type="number" min="1" max="25"></label>
+          </div>
+        </fieldset>
+        <fieldset>
+          <legend>Results</legend>
+          <label class="check"><input id="missed" type="checkbox"> Show missed questions</label>
+          <label class="check"><input id="answers" type="checkbox"> Show correct answers</label>
+          <p class="muted small">With both enabled, students see answers for missed questions only. With only correct answers enabled, students see the full key.</p>
+        </fieldset>
+      </section>
+
+      <section class="panel stack" aria-labelledby="passages-title">
+        <div class="row between"><h2 id="passages-title">Reading passages</h2><button type="button" class="secondary" id="add-passage">Add passage</button></div>
+        <div id="passages" class="stack"></div>
+      </section>
+      <section class="panel stack" aria-labelledby="questions-title">
+        <div class="row between"><h2 id="questions-title">Questions <span id="count" class="muted"></span></h2><button type="button" class="secondary" id="add-question">Add question</button></div>
+        <div id="questions" class="stack"></div>
+      </section>
+      <section class="panel" aria-labelledby="export-title">
+        <h2 id="export-title">Export</h2>
+        <div class="row">
+          <button type="button" id="source">Download source JSON</button>
+          <button type="button" class="secondary" id="package">Download app package</button>
+        </div>
+        <p class="muted small" id="publish-path"></p>
+        <p class="status" id="export-status" role="status"></p>
+      </section>
+    </form>
+  </main>
+  <dialog id="replace-dialog" aria-labelledby="replace-title">
+    <h2 id="replace-title">Replace the current draft?</h2>
+    <p>Download the current source first if you want to keep it.</p>
+    <form method="dialog" class="row">
+      <button type="submit" class="secondary" value="cancel" autofocus>Keep editing</button>
+      <button type="submit" value="replace">Replace draft</button>
+    </form>
+  </dialog>
+  <noscript><p class="shell">Enable JavaScript to edit tests.</p></noscript>
+  <script>
+/* Shared validation and package format embedded for offline use. */
+const Eap = (() => {
+  'use strict';
+  const count = 25;
+  const validId = value => typeof value === 'string' && /^[a-z0-9][a-z0-9_-]{0,47}$/.test(value);
+  const present = value => typeof value === 'string' && value.trim().length > 0;
+  const levels = [
+    { key: 'c1', label: 'C1', advice: 'Ready for the EAP course.' },
+    { key: 'strongB2', label: 'Strong B2', advice: 'Ready for the EAP course.' },
+    { key: 'shakyB2', label: 'Shaky B2', advice: 'Ready for the EAP course. Some review before the course may help.' },
+    { key: null, label: 'Below B2', advice: 'Additional English training is recommended before the EAP course.' }
+  ];
+
+  function normalise(value, caseSensitive) {
+    const text = value.normalize('NFC').replace(/[‘’]/g, "'").replace(/[‐‑]/g, '-')
+      .trim().replace(/\s+/g, ' ');
+    return caseSensitive ? text : text.toLowerCase();
+  }
+
+  function validate(test) {
+    function require(condition, message) {
+      if (!condition) throw new Error(message);
+    }
+    require(test?.schemaVersion === 1, 'Use a source JSON file with schemaVersion 1.');
+    require(validId(test.id), 'Enter a test ID using 1–48 lowercase letters, digits, hyphens or underscores. Start with a letter or digit.');
+    require(present(test.title), 'Enter a title.');
+    require(Number.isInteger(test.durationMinutes) && test.durationMinutes >= 1 && test.durationMinutes <= 180,
+      'Enter a time limit between 1 and 180 minutes.');
+    require(typeof test.review?.showMissedQuestions === 'boolean' &&
+      typeof test.review?.showCorrectAnswers === 'boolean', 'Set both review options.');
+    const cuts = test.cutScores;
+    require([cuts?.shakyB2, cuts?.strongB2, cuts?.c1].every(Number.isInteger) &&
+      0 < cuts.shakyB2 && cuts.shakyB2 < cuts.strongB2 && cuts.strongB2 < cuts.c1 && cuts.c1 <= count,
+    'Cut scores must be whole numbers in ascending order between 1 and 25.');
+    require(Array.isArray(test.passages), 'Provide a passages array.');
+    const passageIds = new Set();
+    for (const passage of test.passages) {
+      require(validId(passage?.id) && !passageIds.has(passage.id), 'Each passage needs a unique valid ID.');
+      require(present(passage.title) && present(passage.text), 'Each passage needs a title and text.');
+      passageIds.add(passage.id);
+    }
+    require(Array.isArray(test.questions) && test.questions.length === count, 'Each test must contain exactly 25 questions.');
+    const questionIds = new Set();
+    test.questions.forEach((q, i) => {
+      const item = `Question ${i + 1}`;
+      require(validId(q?.id) && !questionIds.has(q.id), `${item} needs a unique valid ID.`);
+      questionIds.add(q.id);
+      require(present(q.prompt), `${item} needs a prompt.`);
+      require(q.explanation === undefined || typeof q.explanation === 'string', `${item} has an invalid explanation.`);
+      require(q.passageId === undefined || passageIds.has(q.passageId), `${item} references an unknown passage.`);
+      if (q.type === 'choice') {
+        require(Array.isArray(q.choices) && q.choices.length >= 2 && q.choices.every(present),
+          `${item} needs at least two choices.`);
+        require(new Set(q.choices.map(answer => normalise(answer, false))).size === q.choices.length,
+          `${item} contains duplicate choices.`);
+        require(Number.isInteger(q.correctIndex) && q.correctIndex >= 0 && q.correctIndex < q.choices.length,
+          `${item} needs a correct choice.`);
+      } else {
+        require(q.type === 'input', `${item} has an unsupported question type.`);
+        require(Array.isArray(q.accepted) && q.accepted.length > 0 && q.accepted.every(present),
+          `${item} needs at least one accepted answer.`);
+        require(typeof q.caseSensitive === 'boolean', `${item} needs a case-sensitivity setting.`);
+      }
+    });
+    return test;
+  }
+
+  function xor(bytes, id) {
+    const key = new TextEncoder().encode(id);
+    return bytes.map((byte, i) => byte ^ key[i % key.length]);
+  }
+
+  function encode(test) {
+    validate(test);
+    const bytes = xor(new TextEncoder().encode(JSON.stringify(test)), test.id);
+    let binary = '';
+    for (const byte of bytes) binary += String.fromCharCode(byte);
+    return JSON.stringify({ schemaVersion: 1, payload: btoa(binary) }) + '\n';
+  }
+
+  function decode(id, data) {
+    if (!validId(id) || data?.schemaVersion !== 1 || typeof data.payload !== 'string') {
+      throw new Error('This test package is invalid.');
+    }
+    const bytes = Uint8Array.from(atob(data.payload), c => c.charCodeAt(0));
+    const test = validate(JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(xor(bytes, id))));
+    if (test.id !== id) throw new Error('The package ID does not match the selected test.');
+    return test;
+  }
+
+  function shuffle(items) {
+    const copy = [...items];
+    for (let i = copy.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [copy[i], copy[j]] = [copy[j], copy[i]];
+    }
+    return copy;
+  }
+
+  function answered(q, value) {
+    return q.type === 'choice' ? Number.isInteger(value) && value >= 0 && value < q.choices.length :
+      typeof value === 'string' && value.trim() !== '';
+  }
+
+  function correct(q, value) {
+    if (!answered(q, value)) return false;
+    if (q.type === 'choice') return value === q.correctIndex;
+    return q.accepted.some(answer => normalise(answer, q.caseSensitive) === normalise(value, q.caseSensitive));
+  }
+
+  function estimate(test, score) {
+    return levels.find(level => level.key === null || score >= test.cutScores[level.key]);
+  }
+
+  function el(tag, attrs = {}, ...children) {
+    const node = document.createElement(tag);
+    for (const [name, value] of Object.entries(attrs)) node.setAttribute(name, value);
+    node.append(...children);
+    return node;
+  }
+
+  function fingerprint(value) {
+    let hash = 2166136261;
+    for (const char of value) hash = Math.imul(hash ^ char.charCodeAt(0), 16777619);
+    return (hash >>> 0).toString(36);
+  }
+
+  return { count, validId, validate, encode, decode, shuffle, correct, answered, estimate, el, fingerprint };
+})();
+'use strict';
+const { el } = Eap;
+const byId = id => document.getElementById(id);
+const draftKey = 'eap-placement-editor:v1';
+const replaceDialog = byId('replace-dialog');
+let pendingReplacement;
+let edited = false;
+
+function emptyTest() {
+  return {
+    schemaVersion: 1, id: '', title: '', durationMinutes: 30,
+    review: { showMissedQuestions: false, showCorrectAnswers: false },
+    cutScores: { shakyB2: 14, strongB2: 18, c1: 22 },
+    passages: [], questions: []
+  };
+}
+
+function loadDraft() {
+  try {
+    const draft = JSON.parse(localStorage.getItem(draftKey));
+    if (draft?.schemaVersion === 1 && draft.review && draft.cutScores && Array.isArray(draft.passages) &&
+        Array.isArray(draft.questions)) {
+      edited = true;
+      return draft;
+    }
+  } catch {
+    // The editor can also operate without persistent drafts.
+  }
+  return emptyTest();
+}
+
+let draft = loadDraft();
+
+function persist() {
+  edited = true;
+  try {
+    localStorage.setItem(draftKey, JSON.stringify(draft));
+  } catch {
+    // Import and export remain available when browser storage is disabled.
+  }
+}
+
+function status(id, message, error = false) {
+  const line = byId(id);
+  line.textContent = message;
+  line.classList.toggle('error', error);
+}
+
+function changed() {
+  persist();
+  status('export-status', '');
+  byId('publish-path').textContent = Eap.validId(draft.id) ?
+    `Publish the app package at data/tests/${draft.id}.eap.json. Open the student test with ?testId=${draft.id}.` :
+    'Enter a valid test ID to see the app package path.';
+}
+
+function makeButton(label, action, className = 'secondary') {
+  const button = el('button', { type: 'button', class: className }, label);
+  button.addEventListener('click', action);
+  return button;
+}
+
+function field(label, value, set, rows) {
+  const input = rows ? el('textarea', { rows: String(rows) }) : el('input', { type: 'text' });
+  input.value = value;
+  input.addEventListener('input', () => {
+    set(input.value);
+    changed();
+  });
+  return el('label', {}, el('span', {}, label), input);
+}
+
+function checkbox(label, value, set) {
+  const input = el('input', { type: 'checkbox' });
+  input.checked = value;
+  input.addEventListener('change', () => {
+    set(input.checked);
+    changed();
+  });
+  return el('label', { class: 'check' }, input, label);
+}
+
+function entryId(items, prefix) {
+  let n = 1;
+  while (items.some(item => item.id === `${prefix}${n}`)) n++;
+  return `${prefix}${n}`;
+}
+
+function selectFrom(label, items, value, onChange) {
+  const select = el('select', {}, ...items.map(([val, text]) => el('option', { value: val }, text)));
+  select.value = value;
+  select.addEventListener('change', () => {
+    onChange(select.value);
+    changed();
+  });
+  return el('label', {}, el('span', {}, label), select);
+}
+
+function openIds(parent) {
+  return new Set([...parent.querySelectorAll('details[open]')].map(node => node.dataset.id));
+}
+
+function detailsFor(item, title, open) {
+  const details = el('details', { 'data-id': item.id }, el('summary', {}, title));
+  details.open = open.has(item.id);
+  return details;
+}
+
+function renderPassages(focusId) {
+  const parent = byId('passages');
+  const open = openIds(parent);
+  if (focusId) open.add(focusId);
+  const contents = draft.passages.map((passage, index) => {
+    const heading = () => passage.title || `Passage ${index + 1}`;
+    const details = detailsFor(passage, heading(), open);
+    const title = field('Passage title', passage.title, value => {
+      passage.title = value;
+      details.firstElementChild.textContent = heading();
+      updatePassageChoices();
+    });
+    const passageText = field('Passage text', passage.text, value => { passage.text = value; }, 5);
+    const remove = makeButton('Remove passage', () => {
+      const inUse = draft.questions.some(q => q.passageId === passage.id);
+      if (inUse) {
+        const warning = details.querySelector('.status');
+        warning.textContent = 'Unlink this passage from its questions before removing it.';
+        return;
+      }
+      draft.passages.splice(index, 1);
+      changed();
+      renderPassages();
+      renderQuestions();
+      byId('add-passage').focus();
+    }, 'secondary remove');
+    details.append(el('div', { class: 'fields stack' }, title, passageText, el('div', {}, remove),
+      el('p', { class: 'status error', role: 'status' })));
+    return details;
+  });
+  parent.replaceChildren(...(contents.length ? contents :
+    [el('p', { class: 'muted small empty' }, 'Add a passage to link the same reading text to one or more questions.')]));
+  if (focusId) parent.querySelector(`details[data-id="${focusId}"] input`)?.focus();
+}
+
+function passageOptions() {
+  return [['', 'No passage'], ...draft.passages.map((p, i) => [p.id, p.title || `Passage ${i + 1}`])];
+}
+
+function updatePassageChoices() {
+  for (const dropdown of document.querySelectorAll('#questions select[data-passage]')) {
+    const selected = dropdown.value;
+    dropdown.replaceChildren(...passageOptions().map(([value, text]) => el('option', { value }, text)));
+    dropdown.value = selected;
+  }
+}
+
+function choiceFields(q, parent) {
+  parent.replaceChildren();
+  q.choices.forEach((choice, index) => {
+    const choiceField = field(`Choice ${index + 1}`, choice, value => { q.choices[index] = value; });
+    const radio = el('input', { type: 'radio', name: `correct-${q.id}`, 'aria-label': `Mark choice ${index + 1} correct` });
+    radio.checked = q.correctIndex === index;
+    radio.addEventListener('change', () => {
+      q.correctIndex = index;
+      changed();
+    });
+    const remove = makeButton('Remove', () => {
+      q.choices.splice(index, 1);
+      if (q.correctIndex === index) q.correctIndex = -1;
+      else if (q.correctIndex > index) q.correctIndex--;
+      changed();
+      choiceFields(q, parent);
+      parent.querySelector('.add-choice').focus();
+    }, 'secondary remove');
+    remove.disabled = q.choices.length <= 2;
+    remove.setAttribute('aria-label', `Remove choice ${index + 1}`);
+    parent.append(el('div', { class: 'choice-edit' }, choiceField, el('label', { class: 'check' }, radio, 'Correct'), remove));
+  });
+  parent.append(el('div', {}, makeButton('Add choice', () => {
+    q.choices.push('');
+    changed();
+    choiceFields(q, parent);
+    const inputs = parent.querySelectorAll('input[type="text"]');
+    inputs[inputs.length - 1].focus();
+  }, 'secondary add-choice')));
+}
+
+function inputFields(q, parent) {
+  parent.replaceChildren(
+    field('Accepted answers, one per line', q.accepted.join('\n'), value => { q.accepted = value.split(/\r?\n/); }, 3),
+    checkbox('Require exact capitalisation', q.caseSensitive, value => { q.caseSensitive = value; }));
+}
+
+function renderQuestions(focusId, focusSelector = 'textarea') {
+  const parent = byId('questions');
+  const open = openIds(parent);
+  if (focusId) open.add(focusId);
+  byId('count').textContent = `(${draft.questions.length}/25)`;
+  byId('add-question').disabled = draft.questions.length >= Eap.count;
+  parent.replaceChildren(...draft.questions.map((q, index) => {
+    const heading = () => {
+      const text = q.prompt.trim().replace(/\s+/g, ' ');
+      return `${index + 1}. ${text.length > 100 ? text.slice(0, 99) + '…' : text || 'Untitled question'}`;
+    };
+    const details = detailsFor(q, heading(), open);
+    const answerFields = el('div', { class: 'stack' });
+    const rendering = () => q.type === 'choice' ? choiceFields(q, answerFields) : inputFields(q, answerFields);
+    const questionType = selectFrom('Question type', [['choice', 'Multiple choice'], ['input', 'Text input']], q.type, type => {
+      q.type = type;
+      if (type === 'choice') {
+        q.choices ??= ['', '', '', ''];
+        q.correctIndex ??= -1;
+      } else {
+        q.accepted ??= [''];
+        q.caseSensitive ??= false;
+      }
+      rendering();
+    });
+    const passage = selectFrom('Reading passage', passageOptions(), q.passageId || '', id => { q.passageId = id || undefined; });
+    passage.querySelector('select').dataset.passage = '';
+    const prompt = field('Prompt', q.prompt, value => {
+      q.prompt = value;
+      details.firstElementChild.textContent = heading();
+    }, 3);
+    const explanation = field('Answer explanation (optional)', q.explanation || '', value => { q.explanation = value; }, 2);
+    const move = increment => {
+      const target = index + increment;
+      [draft.questions[index], draft.questions[target]] = [draft.questions[target], draft.questions[index]];
+      changed();
+      renderQuestions(q.id, 'summary');
+    };
+    const up = makeButton('Move up', () => move(-1));
+    up.disabled = index === 0;
+    const down = makeButton('Move down', () => move(1));
+    down.disabled = index === draft.questions.length - 1;
+    const remove = makeButton('Remove question', () => {
+      draft.questions.splice(index, 1);
+      changed();
+      renderQuestions();
+      byId('add-question').focus();
+    }, 'secondary remove');
+    details.append(el('div', { class: 'fields stack' }, el('div', { class: 'grid' }, questionType, passage),
+      prompt, answerFields, explanation, el('div', { class: 'row question-tools' }, up, down, remove)));
+    rendering();
+    return details;
+  }));
+  if (focusId) parent.querySelector(`details[data-id="${focusId}"] ${focusSelector}`)?.focus();
+}
+
+const settings = [
+  ['title', () => draft.title, value => { draft.title = String(value); }],
+  ['test-id', () => draft.id, value => { draft.id = String(value); }],
+  ['duration', () => draft.durationMinutes, value => { draft.durationMinutes = Number(value); }],
+  ['shaky', () => draft.cutScores.shakyB2, value => { draft.cutScores.shakyB2 = Number(value); }],
+  ['strong', () => draft.cutScores.strongB2, value => { draft.cutScores.strongB2 = Number(value); }],
+  ['c1', () => draft.cutScores.c1, value => { draft.cutScores.c1 = Number(value); }],
+  ['missed', () => draft.review.showMissedQuestions, value => { draft.review.showMissedQuestions = value; }],
+  ['answers', () => draft.review.showCorrectAnswers, value => { draft.review.showCorrectAnswers = value; }]
+];
+
+function renderEditor() {
+  for (const [id, get] of settings) {
+    const input = byId(id);
+    if (input.type === 'checkbox') input.checked = get();
+    else input.value = get();
+  }
+  renderPassages();
+  renderQuestions();
+  byId('publish-path').textContent = Eap.validId(draft.id) ?
+    `Publish the app package at data/tests/${draft.id}.eap.json. Open the student test with ?testId=${draft.id}.` :
+    'Enter a valid test ID to see the app package path.';
+}
+
+for (const [id, , set] of settings) {
+  const input = byId(id);
+  input.addEventListener('input', () => {
+    set(input.type === 'checkbox' ? input.checked : input.value);
+    changed();
+  });
+}
+
+function applyReplacement(test, message, isImport) {
+  draft = test;
+  byId('passages').replaceChildren();
+  byId('questions').replaceChildren();
+  changed();
+  edited = isImport;
+  status('import-status', message);
+  renderEditor();
+}
+
+function replace(test, message, isImport) {
+  if (!edited) return applyReplacement(test, message, isImport);
+  pendingReplacement = [test, message, isImport];
+  replaceDialog.returnValue = 'cancel';
+  replaceDialog.showModal();
+}
+
+replaceDialog.addEventListener('close', () => {
+  if (replaceDialog.returnValue === 'replace' && pendingReplacement) applyReplacement(...pendingReplacement);
+  pendingReplacement = null;
+});
+
+byId('editor').addEventListener('submit', event => event.preventDefault());
+byId('new').addEventListener('click', () => replace(emptyTest(), 'Blank test created.', false));
+byId('import').addEventListener('click', () => byId('file').click());
+byId('file').addEventListener('change', async event => {
+  const file = event.target.files[0];
+  event.target.value = '';
+  if (!file) return;
+  try {
+    const input = Eap.validate(JSON.parse(await file.text()));
+    replace(input, `Opened ${file.name}.`, true);
+  } catch (error) {
+    status('import-status', error instanceof SyntaxError ? 'This file is not valid JSON.' : error.message, true);
+  }
+});
+
+byId('add-passage').addEventListener('click', () => {
+  const id = entryId(draft.passages, 'p');
+  draft.passages.push({ id, title: '', text: '' });
+  changed();
+  renderPassages(id);
+  renderQuestions();
+});
+
+byId('add-question').addEventListener('click', () => {
+  if (draft.questions.length >= Eap.count) return;
+  const id = entryId(draft.questions, 'q');
+  draft.questions.push({ id, prompt: '', type: 'choice', choices: ['', '', '', ''], correctIndex: -1, explanation: '' });
+  changed();
+  renderQuestions(id);
+});
+
+function cleanSource() {
+  const { id, title, durationMinutes, review, cutScores, passages, questions } = draft;
+  return {
+    schemaVersion: 1, id: id.trim(), title: title.trim(), durationMinutes, review, cutScores,
+    passages: passages.map(p => ({ id: p.id, title: p.title.trim(), text: p.text.trim() })),
+    questions: questions.map(q => ({
+      id: q.id, type: q.type, prompt: q.prompt.trim(),
+      ...(q.passageId ? { passageId: q.passageId } : {}),
+      ...(q.explanation?.trim() ? { explanation: q.explanation.trim() } : {}),
+      ...(q.type === 'choice' ?
+        { choices: q.choices.map(choice => choice.trim()), correctIndex: q.correctIndex } :
+        { accepted: q.accepted.map(value => value.trim()).filter(Boolean), caseSensitive: q.caseSensitive })
+    }))
+  };
+}
+
+function download(kind) {
+  try {
+    const test = Eap.validate(cleanSource());
+    const source = kind === 'source';
+    const filename = `${test.id}.${source ? 'source' : 'eap'}.json`;
+    const data = source ? JSON.stringify(test, null, 2) + '\n' : Eap.encode(test);
+    const url = URL.createObjectURL(new Blob([data], { type: 'application/json' }));
+    const link = el('a', { href: url, download: filename });
+    document.body.append(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 2_000);
+    status('export-status', `Downloaded ${filename}.`);
+  } catch (error) {
+    status('export-status', error.message, true);
+  }
+}
+
+byId('source').addEventListener('click', () => download('source'));
+byId('package').addEventListener('click', () => download('package'));
+renderEditor();
+  </script>
+</body>
+</html>

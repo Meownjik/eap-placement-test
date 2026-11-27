@@ -1,0 +1,7 @@
+*.source.json
+*.pdf
+*.zip
+/private/
+/deliverables/
+/_site/
+.DS_Store
